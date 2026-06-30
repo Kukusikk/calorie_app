@@ -1,13 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api import health
+from app.api import auth
 
 app = FastAPI(title="Calorie Calculator API", version="0.1.0")
 
-# Настройка CORS для React (позволяем запросы с localhost:3000)
+# Настройка CORS для React (позволяем запросы с localhost:5173)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # В продакшене заменишь на свой домен
+    allow_origins=["http://localhost:5173"],  # В продакшене заменишь на свой домен
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -15,3 +16,4 @@ app.add_middleware(
 
 # Подключаем роутеры
 app.include_router(health.router, prefix="/api", tags=["health"])
+app.include_router(auth.router, prefix="/api/auth", tags=["auth"])

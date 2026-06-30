@@ -3,6 +3,12 @@
 build:
 	docker-compose -f docker-compose.dev.yml build
 
+rebuild-front:
+	docker compose build --no-cache frontend
+
+rebuild-back:
+	docker compose build --no-cache backend
+
 current-bash-frontend:
 	docker exec -it calorie-frontend-dev sh
 
@@ -12,18 +18,13 @@ current-bash-backend:
 up:
 	docker-compose -f docker-compose.dev.yml up
 
-up-build:
-	docker-compose -f docker-compose.dev.yml up --build
-
 down:
 	docker-compose -f docker-compose.dev.yml down
 
 logs:
 	docker-compose -f docker-compose.dev.yml logs -f
 
-clean:
-	docker-compose -f docker-compose.dev.yml down -v
-	docker system prune -f
+	
 
 # Для продакшена
 build-prod:
