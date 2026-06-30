@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import config from './config';
 
 function App() {
   const [message, setMessage] = useState('Loading...');
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    const url = `${config.backendApiUrl}/api/health`;
+
     // Запрос к нашему API
-    fetch('/api/health')
+    fetch(url)
       .then(response => {
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);

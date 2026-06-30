@@ -10,3 +10,7 @@ RUN npm install  # Используем npm install вместо npm ci
 COPY . .
 
 EXPOSE 3000
+
+
+# Запускаем dev сервер
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

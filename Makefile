@@ -3,6 +3,12 @@
 build:
 	docker-compose -f docker-compose.dev.yml build
 
+current-bash-frontend:
+	docker exec -it calorie-frontend-dev sh
+
+current-bash-backend:
+	docker exec -it calorie-backend-dev sh
+
 up:
 	docker-compose -f docker-compose.dev.yml up
 
@@ -28,3 +34,7 @@ up-prod:
 
 down-prod:
 	docker-compose down
+
+
+
+
