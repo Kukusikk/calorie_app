@@ -19,7 +19,10 @@ from app.database import Base  # ← НУЖНО: чтобы alembic знал о 
 
 # Импортируем модели (даже если не используются явно)
 # Это нужно чтобы alembic "увидел" все модели и создал для них таблицы
-from app.models import user  # ← НУЖНО: чтобы модели были зарегистрированы в Base.metadata
+from app.models import user
+from app.models import product
+from app.models import recipe
+from app.models import recipe_product
 
 # Это объект конфигурации Alembic
 config = context.config
