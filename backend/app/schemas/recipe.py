@@ -6,7 +6,6 @@ from app.schemas.user import UserResponse
 class RecipeCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     open: bool = False
-    user_id: int
     products: List[dict] = Field(..., min_items=1)
 
 # Схема для ответа с рецептом

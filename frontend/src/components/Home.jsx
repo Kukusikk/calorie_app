@@ -17,8 +17,17 @@ function Home({ user }) {
     setLoading(true);
     setError(null);
     try {
+      const token = localStorage.getItem('token');
       const params = name ? `?name=${encodeURIComponent(name)}` : '';
-      const response = await fetch(`/api/products${params}`);
+      
+      const headers = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`/api/products${params}`, { headers });
       if (!response.ok) {
         throw new Error('Ошибка при загрузке продуктов');
       }
@@ -150,15 +159,20 @@ function Home({ user }) {
           weight: activeProducts[productId].grams
         }));
       
+      const token = localStorage.getItem('token');
+      const headers = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const response = await fetch('/api/recipes', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           name: recipeName,
           open: recipeOpen,
-          user_id: user.id,
           products: productsList
         })
       });

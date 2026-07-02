@@ -9,27 +9,21 @@ from app.models.recipe import Recipe
 from app.models.recipe_product import RecipeProduct
 from app.schemas.user import UserResponse
 from app.schemas.recipe import RecipeCreate, RecipeResponse, RecipeDetailedResponse
+from app.utils.auth import get_current_user
 
 router = APIRouter()
 
 @router.post("/recipes", response_model=RecipeDetailedResponse, status_code=status.HTTP_201_CREATED)
 async def create_recipe(
     recipe_data: RecipeCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """
     Создание нового рецепта с продуктами
     """
-    # Берем user_id из запроса
-    user_id = recipe_data.user_id
-    
-    # Проверяем, что пользователь существует
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Пользователь не найден"
-        )
+    # Используем user_id из токена, а не из запроса
+    user_id = current_user.id
     
     # Создаём рецепт
     recipe = Recipe(

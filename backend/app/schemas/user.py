@@ -15,6 +15,7 @@ class UserLogin(BaseModel):
 class UserResponse(BaseModel):
     id: int
     email: str
+    avatar: Optional[str] = None
     created_at: datetime
     
     class Config:
