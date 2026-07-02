@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
-function Home() {
+function Home({ user }) {
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [showRecipeForm, setShowRecipeForm] = useState(false);
+  const [recipeName, setRecipeName] = useState('');
+  const [recipeOpen, setRecipeOpen] = useState(false);
+  const [creatingRecipe, setCreatingRecipe] = useState(false);
 
   // Состояние для активных продуктов: { productId: { grams: number, expanded: boolean } }
   const [activeProducts, setActiveProducts] = useState({});
@@ -108,6 +112,71 @@ function Home() {
       calories: total.calories.toFixed(1)
     };
   }, [activeProducts, products]);
+
+  // Проверка: есть ли хотя бы один активный продукт с весом > 0
+  const hasActiveProducts = useMemo(() => {
+    return Object.keys(activeProducts).some(
+      productId => activeProducts[productId].grams > 0
+    );
+  }, [activeProducts]);
+
+  // Открытие формы создания рецепта
+  const handleOpenRecipeForm = () => {
+    setShowRecipeForm(true);
+  };
+
+  // Закрытие формы
+  const handleCloseRecipeForm = () => {
+    setShowRecipeForm(false);
+    setRecipeName('');
+    setRecipeOpen(false);
+  };
+
+  // Создание рецепта
+  const handleCreateRecipe = async (e) => {
+    e.preventDefault();
+    
+    if (!user || !hasActiveProducts) return;
+    
+    setCreatingRecipe(true);
+    setError(null);
+    
+    try {
+      // Формируем список продуктов для отправки
+      const productsList = Object.keys(activeProducts)
+        .filter(productId => activeProducts[productId].grams > 0)
+        .map(productId => ({
+          id: parseInt(productId),
+          weight: activeProducts[productId].grams
+        }));
+      
+      const response = await fetch('/api/recipes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: recipeName,
+          open: recipeOpen,
+          user_id: user.id,
+          products: productsList
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Ошибка при создании рецепта');
+      }
+      
+      // Очищаем активные продукты
+      setActiveProducts({});
+      handleCloseRecipeForm();
+      
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCreatingRecipe(false);
+    }
+  };
 
   // Загружаем все продукты при монтировании
   useEffect(() => {
@@ -224,20 +293,89 @@ function Home() {
               
               {/* Итоговая строка */}
               {Object.keys(activeProducts).length > 0 && (
-                <tr className="totals-row">
-                  <td className="totals-label" colSpan="2">
-                    ИТОГО:
-                  </td>
-                  <td className="totals-value">{totals.protein}</td>
-                  <td className="totals-value">{totals.fat}</td>
-                  <td className="totals-value">{totals.carbs}</td>
-                  <td className="totals-value totals-calories">{totals.calories}</td>
-                </tr>
+                <>
+                  <tr className="totals-row">
+                    <td className="totals-label" colSpan="2">
+                      ИТОГО:
+                    </td>
+                    <td className="totals-value">{totals.protein}</td>
+                    <td className="totals-value">{totals.fat}</td>
+                    <td className="totals-value">{totals.carbs}</td>
+                    <td className="totals-value totals-calories">{totals.calories}</td>
+                  </tr>
+                  
+                  {/* Кнопка создания рецепта */}
+                  {user && (
+                    <tr className="create-recipe-row">
+                      <td colSpan="6" className="create-recipe-cell">
+                        <button
+                          className={`create-recipe-button ${hasActiveProducts ? 'active' : ''}`}
+                          onClick={handleOpenRecipeForm}
+                          disabled={!hasActiveProducts || creatingRecipe}
+                        >
+                          {creatingRecipe ? 'Создание...' : 'Создать рецепт'}
+                        </button>
+                      </td>
+                    </tr>
+                  )}
+                </>
               )}
             </tbody>
           </table>
         )}
       </section>
+
+      {/* Форма создания рецепта */}
+      {showRecipeForm && (
+        <div className="recipe-form-overlay">
+          <div className="recipe-form">
+            <h3>Создание нового рецепта</h3>
+            <form onSubmit={handleCreateRecipe}>
+              <div className="form-group">
+                <label htmlFor="recipeName">Название рецепта:</label>
+                <input
+                  type="text"
+                  id="recipeName"
+                  value={recipeName}
+                  onChange={(e) => setRecipeName(e.target.value)}
+                  placeholder="Введите название..."
+                  required
+                  className="form-input"
+                />
+              </div>
+              
+              <div className="form-group checkbox-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={recipeOpen}
+                    onChange={(e) => setRecipeOpen(e.target.checked)}
+                  />
+                  <span>Открытый рецепт (виден всем)</span>
+                </label>
+              </div>
+              
+              <div className="form-actions">
+                <button
+                  type="button"
+                  onClick={handleCloseRecipeForm}
+                  className="cancel-button"
+                  disabled={creatingRecipe}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  className="submit-button"
+                  disabled={!recipeName.trim() || !hasActiveProducts || creatingRecipe}
+                >
+                  {creatingRecipe ? 'Создание...' : 'Создать'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,3 +7,4 @@ db/migrate/20230101_create_users.rb	    alembic/versions/1234_create_users_table
 ActiveRecord::Migration	                alembic команды
 db/schema.rb	                        alembic/versions/ (все миграции)
 rails db:reset	                        alembic downgrade base && alembic upgrade head
+rails db:seed                           PYTHONPATH=/app python3 app/seed.py
