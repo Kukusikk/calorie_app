@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api import health
 from app.api import auth
+from app.api import products
 
 app = FastAPI(title="Calorie Calculator API", version="0.1.0")
 
@@ -17,3 +18,4 @@ app.add_middleware(
 # Подключаем роутеры
 app.include_router(health.router, prefix="/api", tags=["health"])
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(products.router, prefix="/api", tags=["products"])

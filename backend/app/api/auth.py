@@ -1,11 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from datetime import timedelta
+from datetime import timedelta, datetime
+import logging
 
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserLogin, TokenResponse, UserResponse
 from app.utils.auth import verify_password, get_password_hash, create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 router = APIRouter()
 
@@ -72,3 +76,15 @@ async def login(user_data: UserLogin, db: Session = Depends(get_db)):
         access_token=access_token,
         user=UserResponse.model_validate(user)
     )
+
+@router.post("/logout")
+async def logout(user_email: str = None):
+    """
+    Выход пользователя с логированием
+    """
+    if user_email:
+        logger.info(f"User {user_email} logged out at {datetime.now()}")
+    else:
+        logger.info(f"Anonymous logout at {datetime.now()}")
+    
+    return {"message": "Successfully logged out"}

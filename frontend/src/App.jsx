@@ -1,43 +1,72 @@
 import React, { useState, useEffect } from 'react';
-import config from './config';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import Navigation from './components/Navigation';
+import Home from './components/Home';
+import Login from './components/Login';
+import Register from './components/Register';
+import './App.css';
 
 function App() {
-  const [message, setMessage] = useState('Loading...');
-  const [error, setError] = useState(null);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const url = `${config.backendApiUrl}/api/health`;
-
-    // Запрос к нашему API
-    fetch(url)
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then(data => {
-        setMessage(data.message);
-      })
-      .catch(err => {
-        setError(err.message);
-        setMessage('Failed to connect to backend');
-      });
+    const savedUser = localStorage.getItem('user');
+    const token = localStorage.getItem('token');
+    
+    if (savedUser && token) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch (e) {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+      }
+    }
+    setLoading(false);
   }, []);
 
+  const handleLogin = (userData) => {
+    setUser(userData);
+  };
+
+  const handleLogout = async () => {
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ user_email: user.email }),
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      setUser(null);
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+    }
+  };
+
+  if (loading) {
+    return <div className="loading">Загрузка...</div>;
+  }
+
   return (
-    <div className="app-container">
-      <h1>🥗 Calorie Calculator</h1>
-      <div className="health-status">
-        <h2>Backend Health Check</h2>
-        {error ? (
-          <p className="error">❌ {error}</p>
-        ) : (
-          <p className="success">✅ {message}</p>
-        )}
+    <Router>
+      <div className="app">
+        <Navigation user={user} onLogout={handleLogout} />
+        <main className="main-content">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login onLogin={handleLogin} />} />
+            <Route path="/register" element={<Register onLogin={handleLogin} />} />
+          </Routes>
+        </main>
       </div>
-      <p className="hint">This is the first iteration — backend and frontend are connected!</p>
-    </div>
+    </Router>
   );
 }
 
