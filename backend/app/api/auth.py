@@ -84,6 +84,16 @@ async def login(user_data: UserLogin, db: Session = Depends(get_db)):
         user=UserResponse.model_validate(user)
     )
 
+@router.get("/me", response_model=UserResponse)
+async def get_current_user_data(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Получение данных текущего авторизованного пользователя
+    """
+    return current_user
+
 @router.post("/logout")
 async def logout(user_email: str = None):
     """

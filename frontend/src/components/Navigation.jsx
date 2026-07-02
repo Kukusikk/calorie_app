@@ -12,7 +12,7 @@ function Navigation({ user, onLogout }) {
         <div className="nav-menu">
           {user ? (
             <div className="nav-user">
-              <span className="user-email">{user.email}</span>
+              <Link to="/profile" className="user-email">{user.email}</Link>
               <button onClick={onLogout} className="nav-button logout">
                 Выйти
               </button>
