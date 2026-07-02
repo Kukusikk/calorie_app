@@ -38,9 +38,9 @@ function Home() {
     setActiveProducts(prev => {
       const product = prev[productId];
       if (product) {
-        // Если уже активен — скрываем (но сохраняем граммы на случай повтора)
+        // Если уже активен — удаляем полностью (кнопка станет +)
         const newState = { ...prev };
-        newState[productId] = { ...product, expanded: false };
+        delete newState[productId];
         return newState;
       } else {
         // Делаем активным
