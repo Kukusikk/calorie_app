@@ -1,7 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session
 from datetime import timedelta, datetime
 import logging
+import os
+import uuid
+from typing import Optional
+from app.utils.auth import get_current_user
 
 from app.database import get_db
 from app.models.user import User
@@ -12,6 +16,9 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 router = APIRouter()
+
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "../uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.post("/register", response_model=TokenResponse)
 async def register(user_data: UserCreate, db: Session = Depends(get_db)):
@@ -88,3 +95,45 @@ async def logout(user_email: str = None):
         logger.info(f"Anonymous logout at {datetime.now()}")
     
     return {"message": "Successfully logged out"}
+
+@router.post("/users/{user_id}/avatar", response_model=UserResponse)
+async def upload_avatar(
+    user_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Загрузка аватара для пользователя
+    """
+    # Проверяем, что пользователь существует
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    # Проверяем тип файла
+    allowed_extensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"]
+    file_ext = os.path.splitext(file.filename)[1].lower()
+    if file_ext not in allowed_extensions:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Разрешены только изображения: jpg, png, gif, webp"
+        )
+    
+    # Генерируем уникальное имя файла
+    filename = f"{uuid.uuid4()}{file_ext}"
+    filepath = os.path.join(UPLOAD_DIR, filename)
+    
+    # Сохраняем файл
+    with open(filepath, "wb") as buffer:
+        buffer.write(await file.read())
+    
+    # Обновляем URL аватара в базе
+    user.avatar = f"/uploads/{filename}"
+    db.commit()
+    db.refresh(user)
+    
+    return UserResponse.model_validate(user)

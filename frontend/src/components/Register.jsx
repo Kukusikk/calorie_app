@@ -6,9 +6,23 @@ function Register({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [avatar, setAvatar] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const handleAvatarChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setAvatar(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -39,6 +53,24 @@ function Register({ onLogin }) {
 
       if (!response.ok) {
         throw new Error(data.detail || 'Ошибка регистрации');
+      }
+
+      // Если есть аватар, загружаем его
+      if (avatar) {
+        const formData = new FormData();
+        formData.append('file', avatar);
+
+        const avatarResponse = await fetch(
+          `${config.backendApiUrl}/api/auth/users/${data.user.id}/avatar`,
+          {
+            method: 'POST',
+            body: formData,
+          }
+        );
+
+        if (!avatarResponse.ok) {
+          console.error('Ошибка загрузки аватара');
+        }
       }
 
       // Перенаправляем на главную
@@ -84,6 +116,20 @@ function Register({ onLogin }) {
               placeholder="••••••••"
               required
             />
+          </div>
+          <div className="form-group">
+            <label>Аватар (необязательно)</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="file-input"
+            />
+            {avatarPreview && (
+              <div className="avatar-preview">
+                <img src={avatarPreview} alt="Аватар" />
+              </div>
+            )}
           </div>
           {error && <div className="error-message">{error}</div>}
           <button type="submit" className="auth-button" disabled={loading}>
