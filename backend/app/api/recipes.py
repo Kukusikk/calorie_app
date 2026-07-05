@@ -9,19 +9,44 @@ from app.models.recipe import Recipe
 from app.models.recipe_product import RecipeProduct
 from app.schemas.user import UserResponse
 from app.schemas.recipe import RecipeCreate, RecipeResponse, RecipeDetailedResponse
-from app.utils.auth import get_current_user
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPBearer
 
 router = APIRouter()
+security = HTTPBearer()
 
 @router.post("/recipes", response_model=RecipeDetailedResponse, status_code=status.HTTP_201_CREATED)
 async def create_recipe(
     recipe_data: RecipeCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    credentials = Depends(security)
 ):
     """
     Создание нового рецепта с продуктами
     """
+    from app.utils.auth import get_token_payload
+    from app.models.user import User
+    
+    # Получаем email из токена
+    try:
+        payload = get_token_payload(credentials)
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+            )
+    except HTTPException:
+        raise
+    
+    # Находим пользователя в базе
+    current_user = db.query(User).filter(User.email == email).first()
+    if not current_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
     # Используем user_id из токена, а не из запроса
     user_id = current_user.id
     
@@ -33,7 +58,7 @@ async def create_recipe(
     )
     db.add(recipe)
     db.flush()  # Чтобы получить id рецепта
-    
+
     # Добавляем продукты в рецепт
     for product_data in recipe_data.products:
         product_id = product_data.get('id')
@@ -78,16 +103,112 @@ async def create_recipe(
         name=recipe.name,
         open=recipe.open,
         user_id=recipe.user_id,
-        user=UserResponse.model_validate(user),
+        user=UserResponse.model_validate(current_user),
         products=products_list
     )
 
 @router.get("/recipes", response_model=List[RecipeResponse])
 async def get_recipes(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    credentials = Depends(security)
 ):
     """
-    Получение списка всех рецептов
+    Получение списка всех рецептов текущего пользователя
     """
-    recipes = db.query(Recipe).all()
+    from app.utils.auth import get_token_payload
+    from app.models.user import User
+    
+    # Получаем email из токена
+    try:
+        payload = get_token_payload(credentials)
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+            )
+    except HTTPException:
+        raise
+    
+    # Находим пользователя в базе
+    current_user = db.query(User).filter(User.email == email).first()
+    if not current_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    recipes = db.query(Recipe).filter(Recipe.user_id == current_user.id).all()
     return recipes
+
+@router.get("/recipes/{recipe_id}", response_model=RecipeDetailedResponse)
+async def get_recipe(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    credentials = Depends(security)
+):
+    """
+    Получение деталей конкретного рецепта
+    """
+    from app.utils.auth import get_token_payload
+    from app.models.user import User
+    
+    # Получаем email из токена
+    try:
+        payload = get_token_payload(credentials)
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+            )
+    except HTTPException:
+        raise
+    
+    # Находим пользователя в базе
+    current_user = db.query(User).filter(User.email == email).first()
+    if not current_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    recipe = db.query(Recipe).filter(
+        Recipe.id == recipe_id,
+        Recipe.user_id == current_user.id
+    ).first()
+    
+    if not recipe:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Рецепт не найден"
+        )
+    
+    # Получаем продукты рецепта
+    recipe_products = db.query(RecipeProduct).filter(
+        RecipeProduct.id_recipe == recipe.id
+    ).all()
+    
+    products_list = []
+    for rp in recipe_products:
+        product = db.query(Product).filter(Product.id == rp.id_product).first()
+        if product:
+            products_list.append({
+                "id": product.id,
+                "name": product.name,
+                "weight": rp.weight,
+                "protein_per_100": product.protein,
+                "fat_per_100": product.fat,
+                "carbs_per_100": product.carbs,
+                "calories_per_100": product.calories
+            })
+    
+    return RecipeDetailedResponse(
+        id=recipe.id,
+        name=recipe.name,
+        open=recipe.open,
+        user_id=recipe.user_id,
+        created_at=recipe.created_at,
+        user=UserResponse.model_validate(current_user),
+        products=products_list
+    )

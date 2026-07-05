@@ -534,6 +534,7 @@
   object-fit: cover;
   border: 5px solid #667eea;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  display: block;
 }
 
 .profile-avatar-placeholder {
@@ -601,6 +602,454 @@
   box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
 }
 
+/* Кнопка редактирования профиля */
+.edit-profile-button {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 20px auto;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.edit-profile-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+/* Форма редактирования */
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.edit-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-form .form-group label {
+  font-weight: 600;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.edit-form .form-input {
+  padding: 12px 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.edit-form .form-input:focus {
+  border-color: #667eea;
+}
+
+.file-input {
+  padding: 8px;
+  border: 2px dashed #e0e0e0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.file-input:focus {
+  border-color: #667eea;
+}
+
+.avatar-preview-edit {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.avatar-preview-edit img {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #667eea;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.save-button,
+.cancel-button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex: 1;
+}
+
+.save-button {
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  color: white;
+}
+
+.save-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancel-button {
+  background: #f0f0f0;
+  color: #666;
+}
+
+.cancel-button:hover {
+  background: #e0e0e0;
+}
+
+/* Сообщение об успехе/ошибке */
+.save-message {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.save-message.success {
+  background: #d4edda;
+  color: #155724;
+}
+
+.save-message.error {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* ===== Страница рецепта ===== */
+.recipe-page {
+  min-height: calc(100vh - 64px);
+  padding: 40px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.recipe-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.back-button {
+  margin-bottom: 20px;
+  padding: 10px 20px;
+  background: white;
+  color: #667eea;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.back-button:hover {
+  transform: translateX(-4px);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+}
+
+.recipe-header-section {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.recipe-header-section h1 {
+  margin: 0;
+  color: #333;
+  font-size: 2rem;
+}
+
+.recipe-status {
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.recipe-status.open {
+  background: #d4edda;
+  color: #155724;
+}
+
+.recipe-status.private {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.recipe-meta {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.recipe-meta p {
+  margin: 0;
+  color: #666;
+  font-size: 1rem;
+}
+
+/* Таблица продуктов */
+.recipe-products-section {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.recipe-products-section h2 {
+  margin: 0 0 20px 0;
+  color: #333;
+  font-size: 1.5rem;
+}
+
+.recipe-products-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.recipe-products-table th,
+.recipe-products-table td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.recipe-products-table th {
+  background: #f8f9fa;
+  font-weight: 600;
+  color: #555;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.recipe-products-table tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.product-name {
+  font-weight: 500;
+  color: #333;
+}
+
+.product-weight {
+  font-weight: 600;
+  color: #667eea;
+}
+
+/* Итоговые значения */
+.recipe-totals {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  padding: 30px;
+  color: white;
+}
+
+.recipe-totals h3 {
+  margin: 0 0 20px 0;
+  font-size: 1.3rem;
+}
+
+.totals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px;
+}
+
+.total-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.total-label {
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.total-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.total-calories .total-value {
+  font-size: 1.8rem;
+  color: #ffd700;
+}
+
+/* Итоговые значения на 100г */
+.recipe-totals-per100g {
+  background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+  border-radius: 16px;
+  padding: 30px;
+  color: white;
+  margin-top: 20px;
+}
+
+.recipe-totals-per100g h3 {
+  margin: 0 0 20px 0;
+  font-size: 1.3rem;
+  color: #ecf0f1;
+}
+
+/* ===== Вкладки профиля ===== */
+.profile-tabs {
+  display: flex;
+  gap: 10px;
+  margin: 30px 0;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.tab-button {
+  padding: 12px 24px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tab-button:hover {
+  color: #667eea;
+}
+
+.tab-button.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+.tab-content {
+  margin-top: 20px;
+}
+
+.profile-details h2,
+.recipes-list h2 {
+  color: #333;
+  margin-bottom: 20px;
+  font-size: 1.5rem;
+}
+
+.profile-info-card {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.profile-info-card p {
+  margin: 10px 0;
+  color: #555;
+}
+
+/* ===== Список рецептов ===== */
+.recipes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.recipe-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s;
+}
+
+.recipe-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.recipe-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.recipe-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 1.2rem;
+}
+
+.recipe-status {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.recipe-status.open {
+  background: #d4edda;
+  color: #155724;
+}
+
+.recipe-status.private {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.recipe-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 15px;
+  border-top: 1px solid #eee;
+}
+
+.recipe-date {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.no-recipes {
+  text-align: center;
+  color: #666;
+  font-size: 1.1rem;
+  padding: 40px;
+  background: #f8f9fa;
+  border-radius: 12px;
+}
+
 /* ===== Адаптив для таблицы ===== */
 @media (max-width: 768px) {
   .products-table {
@@ -638,6 +1087,49 @@
     width: 100px;
     height: 100px;
     font-size: 2rem;
+  }
+  
+  .profile-tabs {
+    flex-direction: column;
+    gap: 5px;
+  }
+  
+  .tab-button {
+    width: 100%;
+    text-align: center;
+  }
+  
+  .recipes-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  /* Адаптив для страницы рецепта */
+  .recipe-header-section {
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+  }
+  
+  .recipe-products-table {
+    font-size: 0.85rem;
+  }
+  
+  .recipe-products-table th,
+  .recipe-products-table td {
+    padding: 8px 6px;
+  }
+  
+  .totals-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+  }
+  
+  .total-value {
+    font-size: 1.2rem;
+  }
+  
+  .total-calories .total-value {
+    font-size: 1.5rem;
   }
 }
 

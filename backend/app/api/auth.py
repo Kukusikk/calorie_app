@@ -5,20 +5,27 @@ import logging
 import os
 import uuid
 from typing import Optional
-from app.utils.auth import get_current_user
+from fastapi.security import HTTPBearer
 
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserLogin, TokenResponse, UserResponse
 from app.utils.auth import verify_password, get_password_hash, create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 router = APIRouter()
+security = HTTPBearer()
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "../uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+# Схема для обновления пользователя
+class UserUpdate(BaseModel):
+    email: Optional[str] = None
+    avatar: Optional[str] = None
 
 @router.post("/register", response_model=TokenResponse)
 async def register(user_data: UserCreate, db: Session = Depends(get_db)):
@@ -86,12 +93,84 @@ async def login(user_data: UserLogin, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_data(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    credentials = Depends(security)
 ):
     """
     Получение данных текущего авторизованного пользователя
     """
+    from app.utils.auth import get_token_payload
+    from app.models.user import User
+    
+    # Получаем email из токена
+    try:
+        payload = get_token_payload(credentials)
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+            )
+    except HTTPException:
+        raise
+    
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    return user
+
+@router.put("/me", response_model=UserResponse)
+async def update_current_user(
+    user_data: UserUpdate,
+    db: Session = Depends(get_db),
+    credentials = Depends(security)
+):
+    """
+    Обновление данных текущего пользователя
+    """
+    from app.utils.auth import get_token_payload
+    from app.models.user import User
+    
+    # Получаем email из токена
+    try:
+        payload = get_token_payload(credentials)
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+            )
+    except HTTPException:
+        raise
+    
+    # Находим пользователя в базе
+    current_user = db.query(User).filter(User.email == email).first()
+    if not current_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    if user_data.email is not None:
+        # Проверяем, не занят ли email другим пользователем
+        existing = db.query(User).filter(User.email == user_data.email, User.id != current_user.id).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email уже занят"
+            )
+        current_user.email = user_data.email
+    
+    if user_data.avatar is not None:
+        current_user.avatar = user_data.avatar
+    
+    db.commit()
+    db.refresh(current_user)
+    
     return current_user
 
 @router.post("/logout")
@@ -111,17 +190,39 @@ async def upload_avatar(
     user_id: int,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    credentials = Depends(security)
 ):
     """
     Загрузка аватара для пользователя
     """
+    from app.utils.auth import get_token_payload
+    from app.models.user import User
+    
+    # Получаем email из токена
+    try:
+        payload = get_token_payload(credentials)
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+            )
+    except HTTPException:
+        raise
+    
     # Проверяем, что пользователь существует
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Пользователь не найден"
+        )
+    
+    # Проверяем, что пользователь загружает свой аватар
+    if user.email != email:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Нельзя загрузить аватар чужого пользователя"
         )
     
     # Проверяем тип файла

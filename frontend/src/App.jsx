@@ -5,6 +5,7 @@ import Home from './components/Home';
 import Login from './components/Login';
 import Register from './components/Register';
 import Profile from './components/Profile';
+import RecipePage from './components/RecipePage';
 import './App.css';
 
 function App() {
@@ -90,6 +91,7 @@ function App() {
             <Route path="/login" element={<Login onLogin={handleLogin} />} />
             <Route path="/register" element={<Register onLogin={handleLogin} />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/recipe/:id" element={<RecipePage />} />
           </Routes>
         </main>
       </div>

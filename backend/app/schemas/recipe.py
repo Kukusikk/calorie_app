@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional
+from datetime import datetime
 from app.schemas.user import UserResponse
 
 # Схема для создания рецепта
@@ -14,6 +15,7 @@ class RecipeResponse(BaseModel):
     name: str
     open: bool
     user_id: int
+    created_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
