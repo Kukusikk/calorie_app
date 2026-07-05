@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Dict
 from datetime import datetime
 from app.schemas.user import UserResponse
 
@@ -20,6 +20,18 @@ class RecipeResponse(BaseModel):
     class Config:
         from_attributes = True
 
+# Схема для публичного ответа с рецептом (для главной страницы)
+class RecipePublicResponse(BaseModel):
+    id: int
+    name: str
+    open: bool
+    user_id: int
+    created_at: Optional[datetime] = None
+    per_100g: Optional[Dict[str, float]] = None
+    
+    class Config:
+        from_attributes = True
+
 class RecipeDetailedResponse(BaseModel):
     id: int
     name: str
@@ -27,6 +39,7 @@ class RecipeDetailedResponse(BaseModel):
     user_id: int
     user: Optional[UserResponse] = None
     products: List[dict] = []
+    created_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True

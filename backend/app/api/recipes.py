@@ -8,7 +8,7 @@ from app.models.product import Product
 from app.models.recipe import Recipe
 from app.models.recipe_product import RecipeProduct
 from app.schemas.user import UserResponse
-from app.schemas.recipe import RecipeCreate, RecipeResponse, RecipeDetailedResponse
+from app.schemas.recipe import RecipeCreate, RecipeResponse, RecipeDetailedResponse, RecipePublicResponse
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer
 
@@ -107,13 +107,13 @@ async def create_recipe(
         products=products_list
     )
 
-@router.get("/recipes", response_model=List[RecipeResponse])
-async def get_recipes(
+@router.get("/recipes/public", response_model=List[RecipePublicResponse])
+async def get_public_recipes(
     db: Session = Depends(get_db),
     credentials = Depends(security)
 ):
     """
-    Получение списка всех рецептов текущего пользователя
+    Получение списка публичных рецептов (open=True) + рецептов текущего пользователя
     """
     from app.utils.auth import get_token_payload
     from app.models.user import User
@@ -138,8 +138,55 @@ async def get_recipes(
             detail="Пользователь не найден"
         )
     
-    recipes = db.query(Recipe).filter(Recipe.user_id == current_user.id).all()
-    return recipes
+    # Получаем все рецепты: открытые ИЛИ принадлежащие текущему пользователю
+    recipes = db.query(Recipe).filter(
+        (Recipe.open == True) | (Recipe.user_id == current_user.id)
+    ).all()
+    
+    # Для каждого рецепта считаем БЖУ на 100г
+    result = []
+    for recipe in recipes:
+        recipe_products = db.query(RecipeProduct).filter(
+            RecipeProduct.id_recipe == recipe.id
+        ).all()
+        
+        total_weight = 0
+        total_protein = 0
+        total_fat = 0
+        total_carbs = 0
+        total_calories = 0
+        
+        for rp in recipe_products:
+            product = db.query(Product).filter(Product.id == rp.id_product).first()
+            if product:
+                weight = rp.weight
+                factor = weight / 100
+                total_weight += weight
+                total_protein += product.protein * factor
+                total_fat += product.fat * factor
+                total_carbs += product.carbs * factor
+                total_calories += product.calories * factor
+        
+        # БЖУ на 100г готового блюда
+        per_100g = {}
+        if total_weight > 0:
+            per_100g = {
+                "protein": round(total_protein / total_weight * 100, 1),
+                "fat": round(total_fat / total_weight * 100, 1),
+                "carbs": round(total_carbs / total_weight * 100, 1),
+                "calories": round(total_calories / total_weight * 100, 1)
+            }
+        
+        result.append(RecipePublicResponse(
+            id=recipe.id,
+            name=recipe.name,
+            open=recipe.open,
+            user_id=recipe.user_id,
+            created_at=recipe.created_at,
+            per_100g=per_100g
+        ))
+    
+    return result
 
 @router.get("/recipes/{recipe_id}", response_model=RecipeDetailedResponse)
 async def get_recipe(

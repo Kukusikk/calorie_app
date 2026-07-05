@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 function Home({ user }) {
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -9,6 +11,8 @@ function Home({ user }) {
   const [recipeName, setRecipeName] = useState('');
   const [recipeOpen, setRecipeOpen] = useState(false);
   const [creatingRecipe, setCreatingRecipe] = useState(false);
+  const [recipes, setRecipes] = useState([]);
+  const [loadingRecipes, setLoadingRecipes] = useState(true);
 
   // Состояние для активных продуктов: { productId: { grams: number, expanded: boolean } }
   const [activeProducts, setActiveProducts] = useState({});
@@ -197,6 +201,33 @@ function Home({ user }) {
     fetchProducts();
   }, []);
 
+  // Загружаем публичные рецепты
+  useEffect(() => {
+    const fetchRecipes = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const headers = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch('/api/recipes/public', { headers });
+        if (response.ok) {
+          const data = await response.json();
+          setRecipes(data);
+        }
+      } catch (err) {
+        console.error('Ошибка загрузки рецептов:', err);
+      } finally {
+        setLoadingRecipes(false);
+      }
+    };
+
+    fetchRecipes();
+  }, []);
+
   return (
     <div className="home-page">
       <h1>Добро пожаловать в Calorie Calculator! 🥗</h1>
@@ -336,6 +367,66 @@ function Home({ user }) {
               )}
             </tbody>
           </table>
+        )}
+      </section>
+
+      {/* Секция рецептов */}
+      <section className="recipes-section">
+        <h2>🍽️ Рецепты</h2>
+        
+        {loadingRecipes ? (
+          <p className="loading-recipes">Загрузка рецептов...</p>
+        ) : recipes.length === 0 ? (
+          <p className="no-recipes">Рецептов пока нет. Создайте первый!</p>
+        ) : (
+          <div className="recipes-grid">
+            {recipes.map((recipe) => (
+              <div key={recipe.id} className="recipe-card-home">
+                <div className="recipe-card-header">
+                  <h3>{recipe.name}</h3>
+                  {recipe.open && (
+                    <span className="recipe-badge open">Открытый</span>
+                  )}
+                  {!recipe.open && user && (
+                    <span className="recipe-badge private">Мой рецепт</span>
+                  )}
+                </div>
+                
+                {recipe.per_100g && (
+                  <div className="recipe-nutrients">
+                    <div className="nutrient-item">
+                      <span className="nutrient-label">Белки:</span>
+                      <span className="nutrient-value">{recipe.per_100g.protein}г</span>
+                    </div>
+                    <div className="nutrient-item">
+                      <span className="nutrient-label">Жиры:</span>
+                      <span className="nutrient-value">{recipe.per_100g.fat}г</span>
+                    </div>
+                    <div className="nutrient-item">
+                      <span className="nutrient-label">Углеводы:</span>
+                      <span className="nutrient-value">{recipe.per_100g.carbs}г</span>
+                    </div>
+                    <div className="nutrient-item calories">
+                      <span className="nutrient-label">Калории:</span>
+                      <span className="nutrient-value">{recipe.per_100g.calories}ккал</span>
+                    </div>
+                  </div>
+                )}
+                
+                <div className="recipe-card-footer">
+                  <span className="recipe-date">
+                    {recipe.created_at ? new Date(recipe.created_at).toLocaleDateString('ru-RU') : ''}
+                  </span>
+                  <button
+                    onClick={() => navigate(`/recipe/${recipe.id}`)}
+                    className="view-recipe-button"
+                  >
+                    Открыть
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </section>
 
