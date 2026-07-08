@@ -13,18 +13,49 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('user');
-    const token = localStorage.getItem('token');
-    
-    if (savedUser && token) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (e) {
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
+    const checkAuth = async () => {
+      const savedUser = localStorage.getItem('user');
+      const token = localStorage.getItem('token');
+      
+      if (savedUser && token) {
+        try {
+          // Проверяем токен, делая запрос к бэкенду
+          const response = await fetch('/api/auth/me', {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+          });
+          
+          if (response.ok) {
+            const userData = await response.json();
+            setUser(userData);
+          } else if (response.status === 401) {
+            // Токен невалиден или истёк
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            setUser(null);
+          } else {
+            // Другая ошибка (500, 503 и т.д.) - не очищаем localStorage
+            console.error('Ошибка проверки авторизации:', response.status);
+            setUser(null);
+          }
+        } catch (error) {
+          // Ошибка сети (бэкенд недоступен) - НЕ очищаем localStorage
+          // Пользователь останется залогиненным, пока бэкенд не поднимется
+          console.warn('Бэкенд недоступен, сохраняем локальную сессию:', error.message);
+          try {
+            setUser(JSON.parse(savedUser));
+          } catch {
+            setUser(null);
+          }
+        }
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+    
+    checkAuth();
   }, []);
 
   const handleLogin = (userData) => {

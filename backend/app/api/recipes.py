@@ -222,7 +222,7 @@ async def get_recipe(
     
     recipe = db.query(Recipe).filter(
         Recipe.id == recipe_id,
-        Recipe.user_id == current_user.id
+        (Recipe.open == True) | (Recipe.user_id == current_user.id)
     ).first()
     
     if not recipe:
