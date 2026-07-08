@@ -3,6 +3,7 @@ import os
 import uuid
 from datetime import datetime
 
+from email_validator import validate_email, EmailNotValidError
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel
@@ -12,6 +13,7 @@ from app.database import get_db
 from app.models.user import User
 from app.schemas.user import TokenResponse, UserCreate, UserLogin, UserResponse
 from app.utils.auth import create_access_token, get_password_hash, verify_password
+from app.utils.email import send_welcome_email
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -32,8 +34,18 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
     """
     Регистрация нового пользователя
     """
+    # Валидируем email
+    try:
+        valid = validate_email(user_data.email, check_deliverability=True)
+        email = valid.normalized
+    except EmailNotValidError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Email невалиден: {str(e)}"
+        )
+
     # Проверяем, существует ли пользователь
-    existing_user = db.query(User).filter(User.email == user_data.email).first()
+    existing_user = db.query(User).filter(User.email == email).first()
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -43,13 +55,24 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
     # Создаем нового пользователя
     hashed_password = get_password_hash(user_data.password)
     new_user = User(
-        email=user_data.email,
+        email=email,
         hashed_password=hashed_password
     )
 
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+
+    # Отправляем welcome email
+    try:
+        await send_welcome_email(
+            to_email=new_user.email,
+            subject="Добро пожаловать!",
+            body="Жирный-пассажирный, так уж и быть я помогу тебе худеть"
+        )
+    except Exception as e:
+        # Если письмо не отправилось — не блокируем регистрацию, но логируем
+        logger.error(f"Ошибка отправки welcome email на {new_user.email}: {e}")
 
     # Создаем токен
     access_token = create_access_token(
