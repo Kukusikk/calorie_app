@@ -213,7 +213,7 @@ function Home({ user }) {
           headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const response = await fetch('/api/recipes/public', { headers });
+        const response = await fetch('/api/recipes?open=True', { headers });
         if (response.ok) {
           const data = await response.json();
           setRecipes(data);

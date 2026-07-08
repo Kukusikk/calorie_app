@@ -107,7 +107,7 @@ async def create_recipe(
         products=products_list
     )
 
-@router.get("/recipes/public", response_model=List[RecipePublicResponse])
+@router.get("/recipes", response_model=List[RecipePublicResponse])
 async def get_public_recipes(
     db: Session = Depends(get_db),
     credentials = Depends(security)
