@@ -5,6 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api import auth, health, products, recipes
+from app.logging_setup import setup_logging
+
+# Настройка логирования
+setup_logging()
 
 app = FastAPI(title="Calorie Calculator API", version="0.1.0")
 

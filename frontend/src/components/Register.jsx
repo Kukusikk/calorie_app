@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import config from '../config';
 
 function Register({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -41,7 +40,7 @@ function Register({ onLogin }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${config.backendApiUrl}/api/auth/register`, {
+      const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -61,9 +60,12 @@ function Register({ onLogin }) {
         formData.append('file', avatar);
 
         const avatarResponse = await fetch(
-          `${config.backendApiUrl}/api/auth/users/${data.user.id}/avatar`,
+          `/api/auth/users/${data.user.id}/avatar`,
           {
             method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${data.access_token}`,
+            },
             body: formData,
           }
         );
@@ -73,8 +75,11 @@ function Register({ onLogin }) {
         }
       }
 
-      // Перенаправляем на главную
-      navigate('/login');
+      // Сохраняем данные пользователя и перенаправляем
+      localStorage.setItem('token', data.access_token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      onLogin(data.user);
+      navigate('/');
     } catch (err) {
       setError(err.message);
     } finally {

@@ -14,9 +14,9 @@ from app.models.user import User
 from app.schemas.user import TokenResponse, UserCreate, UserLogin, UserResponse
 from app.utils.auth import create_access_token, get_password_hash, verify_password
 from app.utils.email import send_welcome_email
+from app.logging_setup import get_logger
 
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
+logger = get_logger(__name__)
 
 router = APIRouter()
 security = HTTPBearer()
