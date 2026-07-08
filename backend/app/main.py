@@ -1,11 +1,10 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from app.api import health
-from app.api import auth
-from app.api import products
-from app.api import recipes
-import os
+
+from app.api import auth, health, products, recipes
 
 app = FastAPI(title="Calorie Calculator API", version="0.1.0")
 

@@ -1,16 +1,15 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
-from typing import List, Optional
 
 from app.database import get_db
-from app.models.user import User
 from app.models.product import Product
 from app.models.recipe import Recipe
 from app.models.recipe_product import RecipeProduct
+from app.models.user import User
+from app.schemas.recipe import RecipeCreate, RecipeDetailedResponse, RecipePublicResponse
 from app.schemas.user import UserResponse
-from app.schemas.recipe import RecipeCreate, RecipeResponse, RecipeDetailedResponse, RecipePublicResponse
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer
 
 router = APIRouter()
 security = HTTPBearer()
@@ -25,8 +24,7 @@ async def create_recipe(
     Создание нового рецепта с продуктами
     """
     from app.utils.auth import get_token_payload
-    from app.models.user import User
-    
+
     # Получаем email из токена
     try:
         payload = get_token_payload(credentials)
@@ -38,7 +36,7 @@ async def create_recipe(
             )
     except HTTPException:
         raise
-    
+
     # Находим пользователя в базе
     current_user = db.query(User).filter(User.email == email).first()
     if not current_user:
@@ -46,10 +44,10 @@ async def create_recipe(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Пользователь не найден"
         )
-    
+
     # Используем user_id из токена, а не из запроса
     user_id = current_user.id
-    
+
     # Создаём рецепт
     recipe = Recipe(
         name=recipe_data.name,
@@ -63,15 +61,15 @@ async def create_recipe(
     for product_data in recipe_data.products:
         product_id = product_data.get('id')
         weight = product_data.get('weight')
-        
+
         if not product_id or weight is None or weight <= 0:
             continue
-        
+
         # Проверяем, что продукт существует
         product = db.query(Product).filter(Product.id == product_id).first()
         if not product:
             continue
-        
+
         # Создаём связь рецепт-продукт
         recipe_product = RecipeProduct(
             id_product=product_id,
@@ -79,15 +77,15 @@ async def create_recipe(
             weight=weight
         )
         db.add(recipe_product)
-    
+
     db.commit()
     db.refresh(recipe)
-    
+
     # Формируем ответ с продуктами
     recipe_products = db.query(RecipeProduct).filter(
         RecipeProduct.id_recipe == recipe.id
     ).all()
-    
+
     products_list = []
     for rp in recipe_products:
         product = db.query(Product).filter(Product.id == rp.id_product).first()
@@ -97,7 +95,7 @@ async def create_recipe(
                 "name": product.name,
                 "weight": rp.weight
             })
-    
+
     return RecipeDetailedResponse(
         id=recipe.id,
         name=recipe.name,
@@ -107,7 +105,7 @@ async def create_recipe(
         products=products_list
     )
 
-@router.get("/recipes", response_model=List[RecipePublicResponse])
+@router.get("/recipes", response_model=list[RecipePublicResponse])
 async def get_public_recipes(
     db: Session = Depends(get_db),
     credentials = Depends(security)
@@ -116,8 +114,7 @@ async def get_public_recipes(
     Получение списка публичных рецептов (open=True) + рецептов текущего пользователя
     """
     from app.utils.auth import get_token_payload
-    from app.models.user import User
-    
+
     # Получаем email из токена
     try:
         payload = get_token_payload(credentials)
@@ -129,7 +126,7 @@ async def get_public_recipes(
             )
     except HTTPException:
         raise
-    
+
     # Находим пользователя в базе
     current_user = db.query(User).filter(User.email == email).first()
     if not current_user:
@@ -137,25 +134,25 @@ async def get_public_recipes(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Пользователь не найден"
         )
-    
+
     # Получаем все рецепты: открытые ИЛИ принадлежащие текущему пользователю
     recipes = db.query(Recipe).filter(
-        (Recipe.open == True) | (Recipe.user_id == current_user.id)
+        (Recipe.open) | (Recipe.user_id == current_user.id)
     ).all()
-    
+
     # Для каждого рецепта считаем БЖУ на 100г
     result = []
     for recipe in recipes:
         recipe_products = db.query(RecipeProduct).filter(
             RecipeProduct.id_recipe == recipe.id
         ).all()
-        
+
         total_weight = 0
         total_protein = 0
         total_fat = 0
         total_carbs = 0
         total_calories = 0
-        
+
         for rp in recipe_products:
             product = db.query(Product).filter(Product.id == rp.id_product).first()
             if product:
@@ -166,7 +163,7 @@ async def get_public_recipes(
                 total_fat += product.fat * factor
                 total_carbs += product.carbs * factor
                 total_calories += product.calories * factor
-        
+
         # БЖУ на 100г готового блюда
         per_100g = {}
         if total_weight > 0:
@@ -176,7 +173,7 @@ async def get_public_recipes(
                 "carbs": round(total_carbs / total_weight * 100, 1),
                 "calories": round(total_calories / total_weight * 100, 1)
             }
-        
+
         result.append(RecipePublicResponse(
             id=recipe.id,
             name=recipe.name,
@@ -185,7 +182,7 @@ async def get_public_recipes(
             created_at=recipe.created_at,
             per_100g=per_100g
         ))
-    
+
     return result
 
 @router.get("/recipes/{recipe_id}", response_model=RecipeDetailedResponse)
@@ -198,8 +195,7 @@ async def get_recipe(
     Получение деталей конкретного рецепта
     """
     from app.utils.auth import get_token_payload
-    from app.models.user import User
-    
+
     # Получаем email из токена
     try:
         payload = get_token_payload(credentials)
@@ -211,7 +207,7 @@ async def get_recipe(
             )
     except HTTPException:
         raise
-    
+
     # Находим пользователя в базе
     current_user = db.query(User).filter(User.email == email).first()
     if not current_user:
@@ -219,23 +215,23 @@ async def get_recipe(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Пользователь не найден"
         )
-    
+
     recipe = db.query(Recipe).filter(
         Recipe.id == recipe_id,
-        (Recipe.open == True) | (Recipe.user_id == current_user.id)
+        (Recipe.open) | (Recipe.user_id == current_user.id)
     ).first()
-    
+
     if not recipe:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Рецепт не найден"
         )
-    
+
     # Получаем продукты рецепта
     recipe_products = db.query(RecipeProduct).filter(
         RecipeProduct.id_recipe == recipe.id
     ).all()
-    
+
     products_list = []
     for rp in recipe_products:
         product = db.query(Product).filter(Product.id == rp.id_product).first()
@@ -249,7 +245,7 @@ async def get_recipe(
                 "carbs_per_100": product.carbs,
                 "calories_per_100": product.calories
             })
-    
+
     return RecipeDetailedResponse(
         id=recipe.id,
         name=recipe.name,
