@@ -15,6 +15,9 @@ current-bash-frontend:
 current-bash-backend:
 	docker exec -it calorie-backend-dev sh
 
+current-linter-backend:
+	docker exec -it calorie-backend-dev ruff  check --fix  .
+
 up:
 	docker-compose -f docker-compose.dev.yml up
 

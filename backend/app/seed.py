@@ -3,15 +3,16 @@
 Запустить: docker exec calorie-backend-dev python3 /app/app/seed.py
 """
 from app.database import SessionLocal
-from app.models.user import User
 from app.models.product import Product
 from app.models.recipe import Recipe
 from app.models.recipe_product import RecipeProduct
+from app.models.user import User
 from app.utils.auth import get_password_hash
+
 
 def seed():
     db = SessionLocal()
-    
+
     try:
         # Очищаем данные (опционально, закомментируй если не нужно)
         # db.query(RecipeProduct).delete()
@@ -19,7 +20,7 @@ def seed():
         # db.query(Product).delete()
         # db.query(User).delete()
         # db.commit()
-        
+
         # ========== ПОЛЬЗОВАТЕЛИ ==========
         users = [
             User(
@@ -33,11 +34,11 @@ def seed():
         ]
         db.add_all(users)
         db.commit()
-        
+
         print(f"Создано пользователей: {len(users)}")
         for user in users:
             print(f"  - {user.email} (id: {user.id})")
-        
+
         # ========== ПРОДУКТЫ ==========
         products_data = [
             {"name": "Куриная грудка", "protein": 23.0, "fat": 1.0, "carbs": 0.0, "calories": 110},
@@ -56,17 +57,17 @@ def seed():
             {"name": "Помидор", "protein": 0.6, "fat": 0.2, "carbs": 3.7, "calories": 18},
             {"name": "Свинина", "protein": 19.0, "fat": 11.0, "carbs": 0.0, "calories": 190},
         ]
-        
+
         products = [Product(**data) for data in products_data]
         db.add_all(products)
         db.commit()
-        
+
         print(f"\nСоздано продуктов: {len(products)}")
         for product in products:
             print(f"  - {product.name} (id: {product.id})")
-        
+
         # ========== РЕЦЕПТЫ ==========
-        
+
         # Рецепт 1: Завтрак (открытый, пользователь 1)
         recipe1 = Recipe(
             name="Овсянка с бананом",
@@ -75,7 +76,7 @@ def seed():
         )
         db.add(recipe1)
         db.flush()
-        
+
         # Продукты для рецепта 1
         recipe1_products = [
             RecipeProduct(id_product=products[5].id, id_recipe=recipe1.id, weight=100),  # Овсянка 100г
@@ -83,7 +84,7 @@ def seed():
             RecipeProduct(id_product=products[2].id, id_recipe=recipe1.id, weight=200),    # Молоко 200г
         ]
         db.add_all(recipe1_products)
-        
+
         # Рецепт 2: Обед (закрытый, пользователь 1)
         recipe2 = Recipe(
             name="Курица с рисом и овощами",
@@ -92,7 +93,7 @@ def seed():
         )
         db.add(recipe2)
         db.flush()
-        
+
         # Продукты для рецепта 2
         recipe2_products = [
             RecipeProduct(id_product=products[0].id, id_recipe=recipe2.id, weight=200),    # Куриная грудка 200г
@@ -102,7 +103,7 @@ def seed():
             RecipeProduct(id_product=products[12].id, id_recipe=recipe2.id, weight=100),   # Огурец 100г
         ]
         db.add_all(recipe2_products)
-        
+
         # Рецепт 3: Ужин (открытый, пользователь 2)
         recipe3 = Recipe(
             name="Творожная запеканка",
@@ -111,7 +112,7 @@ def seed():
         )
         db.add(recipe3)
         db.flush()
-        
+
         # Продукты для рецепта 3
         recipe3_products = [
             RecipeProduct(id_product=products[6].id, id_recipe=recipe3.id, weight=300),    # Творог 300г
@@ -120,7 +121,7 @@ def seed():
             RecipeProduct(id_product=products[7].id, id_recipe=recipe3.id, weight=50),     # Хлеб 50г
         ]
         db.add_all(recipe3_products)
-        
+
         # Рецепт 4: Перекус (закрытый, пользователь 2)
         recipe4 = Recipe(
             name="Свинина с гречкой",
@@ -129,7 +130,7 @@ def seed():
         )
         db.add(recipe4)
         db.flush()
-        
+
         # Продукты для рецепта 4
         recipe4_products = [
             RecipeProduct(id_product=products[14].id, id_recipe=recipe4.id, weight=250),   # Свинина 250г
@@ -137,17 +138,17 @@ def seed():
             RecipeProduct(id_product=products[13].id, id_recipe=recipe4.id, weight=100),   # Помидор 100г
         ]
         db.add_all(recipe4_products)
-        
+
         db.commit()
-        
-        print(f"\nСоздано рецептов: 4")
+
+        print("\nСоздано рецептов: 4")
         print(f"  - {recipe1.name} (открытый, пользователь: {users[0].email})")
         print(f"  - {recipe2.name} (закрытый, пользователь: {users[0].email})")
         print(f"  - {recipe3.name} (открытый, пользователь: {users[1].email})")
         print(f"  - {recipe4.name} (закрытый, пользователь: {users[1].email})")
-        
+
         print("\n✅ Сиды применены успешно!")
-        
+
     except Exception as e:
         db.rollback()
         print(f"❌ Ошибка: {e}")

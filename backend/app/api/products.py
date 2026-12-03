@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
-from typing import List
+from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.product import Product
@@ -9,7 +9,7 @@ from app.schemas.product import ProductResponse
 
 router = APIRouter()
 
-@router.get("/products", response_model=List[ProductResponse])
+@router.get("/products", response_model=list[ProductResponse])
 async def get_products(
     name: str = Query(None, description="Фильтр по названию продукта"),
     db: Session = Depends(get_db)
@@ -21,5 +21,5 @@ async def get_products(
         products = db.query(Product).filter(func.lower(Product.name).contains(func.lower(name))).all()
     else:
         products = db.query(Product).all()
-    
+
     return products

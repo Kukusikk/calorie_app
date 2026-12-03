@@ -1,6 +1,8 @@
-from sqlalchemy import Column, Integer, Float, ForeignKey
+from sqlalchemy import Column, Float, ForeignKey, Integer
 from sqlalchemy.orm import relationship
+
 from app.database import Base
+
 
 class RecipeProduct(Base):
     __tablename__ = "recipe_products"
@@ -11,6 +13,6 @@ class RecipeProduct(Base):
 
     # Связь с рецептом
     recipe = relationship("Recipe", back_populates="recipe_products")
-    
+
     # Связь с продуктом
     product = relationship("Product")

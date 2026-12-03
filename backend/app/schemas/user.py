@@ -1,6 +1,6 @@
-from pydantic import BaseModel, EmailStr
 from datetime import datetime
-from typing import Optional
+
+from pydantic import BaseModel, EmailStr
 
 # для валидации (проверки) и типизации данных
 
@@ -15,9 +15,9 @@ class UserLogin(BaseModel):
 class UserResponse(BaseModel):
     id: int
     email: str
-    avatar: Optional[str] = None
+    avatar: str | None = None
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 

@@ -1,13 +1,15 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict
 from datetime import datetime
+
+from pydantic import BaseModel, Field
+
 from app.schemas.user import UserResponse
+
 
 # Схема для создания рецепта
 class RecipeCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     open: bool = False
-    products: List[dict] = Field(..., min_items=1)
+    products: list[dict] = Field(..., min_items=1)
 
 # Схема для ответа с рецептом
 class RecipeResponse(BaseModel):
@@ -15,8 +17,8 @@ class RecipeResponse(BaseModel):
     name: str
     open: bool
     user_id: int
-    created_at: Optional[datetime] = None
-    
+    created_at: datetime | None = None
+
     class Config:
         from_attributes = True
 
@@ -26,9 +28,9 @@ class RecipePublicResponse(BaseModel):
     name: str
     open: bool
     user_id: int
-    created_at: Optional[datetime] = None
-    per_100g: Optional[Dict[str, float]] = None
-    
+    created_at: datetime | None = None
+    per_100g: dict[str, float] | None = None
+
     class Config:
         from_attributes = True
 
@@ -37,9 +39,9 @@ class RecipeDetailedResponse(BaseModel):
     name: str
     open: bool
     user_id: int
-    user: Optional[UserResponse] = None
-    products: List[dict] = []
-    created_at: Optional[datetime] = None
-    
+    user: UserResponse | None = None
+    products: list[dict] = []
+    created_at: datetime | None = None
+
     class Config:
         from_attributes = True

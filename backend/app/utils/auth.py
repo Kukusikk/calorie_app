@@ -1,10 +1,12 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer
+from jose import JWTError, jwt
 from passlib.context import CryptContext
-from datetime import datetime, timedelta
-from jose import jwt, JWTError
-from typing import Optional
-import os
+from sqlalchemy.orm import Session
 
 # Настройка хеширования
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -24,7 +26,7 @@ def get_password_hash(password: str) -> str:
     """Хеширует пароль"""
     return pwd_context.hash(password)
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Создает JWT токен"""
     to_encode = data.copy()
     if expires_delta:
@@ -51,7 +53,7 @@ def get_token_payload(credentials = Depends(security)):
 
 def get_current_user(
     credentials = Depends(security),
-    db: "Session" = None  # type: ignore
+    db: Session | None = None
 ):
     """
     Проверяет JWT токен и возвращает текущего пользователя
@@ -59,27 +61,27 @@ def get_current_user(
     """
     from app.database import SessionLocal
     from app.models.user import User
-    
+
     # Если сессия не передана, создаём свою
     db = db or SessionLocal()
     should_close = db is None
-    
+
     try:
         credentials_exception = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-        
+
         payload = get_token_payload(credentials)
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
-        
+
         user = db.query(User).filter(User.email == email).first()
         if user is None:
             raise credentials_exception
-            
+
         return user
     finally:
         if should_close:

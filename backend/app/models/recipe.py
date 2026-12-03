@@ -1,7 +1,9 @@
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
+
 from app.database import Base
+
 
 class Recipe(Base):
     __tablename__ = "recipes"
@@ -14,6 +16,6 @@ class Recipe(Base):
 
     # Связь с пользователем
     user = relationship("User")
-    
+
     # Связь с продуктами в рецепте
     recipe_products = relationship("RecipeProduct", back_populates="recipe", cascade="all, delete-orphan")

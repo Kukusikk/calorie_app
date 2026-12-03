@@ -1,5 +1,6 @@
+
 from pydantic import BaseModel
-from typing import Optional
+
 
 class ProductCreate(BaseModel):
     name: str
@@ -15,6 +16,6 @@ class ProductResponse(BaseModel):
     fat: float
     carbs: float
     calories: float
-    
+
     class Config:
         from_attributes = True

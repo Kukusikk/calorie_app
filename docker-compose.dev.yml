@@ -36,6 +36,16 @@ services:
     networks:
       - calorie-network
 
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: calorie-mailhog
+    ports:
+      - "1025:1025"  # SMTP сервер
+      - "8025:8025"  # Веб-интерфейс
+    networks:
+      - calorie-network
+
+      
 networks:
   calorie-network:
     driver: bridge
